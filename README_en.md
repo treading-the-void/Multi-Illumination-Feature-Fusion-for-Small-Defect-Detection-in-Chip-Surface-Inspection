@@ -69,7 +69,7 @@ pip install -r requirements.txt
 
 Dependency installation in a clean environment has not yet been verified. Run the following commands from the project root. For CPU inference, replace `--device cuda` with `--device cpu`.
 
-## Inference on chip 369
+## Inference on example chip
 
 The four inputs must be spatially aligned images of the same chip with matching dimensions, supplied in L0, L1, L2, L3 order:
 
