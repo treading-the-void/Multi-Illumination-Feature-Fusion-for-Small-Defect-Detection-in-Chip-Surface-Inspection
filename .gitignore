@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.vs/
+datasets/
+weights/*
+output/
+*.pth
+!weights/proposed_best.pth
+*.pt
+*.log

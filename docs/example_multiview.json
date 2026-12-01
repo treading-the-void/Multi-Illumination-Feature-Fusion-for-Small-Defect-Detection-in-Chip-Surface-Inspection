@@ -1,0 +1,5 @@
+{
+  "images": [{"id": 1, "file_name": "example_l0.png", "view_file_names": ["example_l0.png", "example_l1.png", "example_l2.png", "example_l3.png"], "width": 256, "height": 192, "chip_group_id": "example_chip_001"}],
+  "annotations": [{"id": 1, "image_id": 1, "category_id": 0, "bbox": [20, 30, 40, 15], "area": 600, "iscrowd": 0}],
+  "categories": [{"id": 0, "name": "scratch"}, {"id": 1, "name": "corner_chip_notch"}, {"id": 2, "name": "discoloration"}, {"id": 3, "name": "particle_foreign_object"}]
+}

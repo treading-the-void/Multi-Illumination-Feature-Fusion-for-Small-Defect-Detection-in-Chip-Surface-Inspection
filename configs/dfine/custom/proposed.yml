@@ -1,0 +1,234 @@
+task: detection
+evaluator:
+  type: CocoEvaluator
+  iou_types:
+  - bbox
+num_classes: 4
+remap_mscoco_category: false
+train_dataloader:
+  type: DataLoader
+  dataset:
+    type: ChipMultiViewDetection
+    img_folder: ./datasets/chip_view0/images/train
+    ann_file: ./datasets/chip_multiview/instances_train_multiview.json
+    return_masks: false
+    transforms:
+      type: Compose
+      ops:
+      - type: RandomHorizontalFlip
+        p: 0.5
+      - type: Resize
+        size:
+        - 640
+        - 640
+      - type: SanitizeBoundingBoxes
+        min_size: 1
+      - type: ConvertBoxes
+        fmt: cxcywh
+        normalize: true
+      policy:
+        name: default
+        epoch: 40
+        ops:
+        - RandomZoomOut
+        - RandomIoUCrop
+    view_img_folders:
+    - ./datasets/chip_view0/images/train
+    - ./datasets/chip_view1/images/train
+    - ./datasets/chip_view2/images/train
+    - ./datasets/chip_view3/images/train
+  shuffle: true
+  num_workers: 2
+  drop_last: true
+  collate_fn:
+    type: BatchImageCollateFunction
+    base_size: 640
+    base_size_repeat: null
+    stop_epoch: 100
+    ema_restart_decay: 0.9999
+  total_batch_size: 2
+val_dataloader:
+  type: DataLoader
+  dataset:
+    type: ChipMultiViewDetection
+    img_folder: ./datasets/chip_view0/images/val
+    ann_file: ./datasets/chip_multiview/instances_val_multiview.json
+    return_masks: false
+    transforms:
+      type: Compose
+      ops:
+      - type: Resize
+        size:
+        - 640
+        - 640
+      policy:
+        name: default
+    view_img_folders:
+    - ./datasets/chip_view0/images/val
+    - ./datasets/chip_view1/images/val
+    - ./datasets/chip_view2/images/val
+    - ./datasets/chip_view3/images/val
+  shuffle: false
+  num_workers: 2
+  drop_last: false
+  collate_fn:
+    type: BatchImageCollateFunction
+    base_size: 640
+    base_size_repeat: null
+    stop_epoch: 100
+  total_batch_size: 2
+print_freq: 20
+output_dir: ./output/dfine_hgnetv2_m_chip_multiview_shared_spatial_gate_8e
+checkpoint_freq: 1
+sync_bn: false
+find_unused_parameters: false
+use_amp: true
+scaler:
+  type: GradScaler
+  enabled: true
+use_ema: false
+ema:
+  type: ModelEMA
+  decay: 0.9999
+  warmups: 1000
+  start: 0
+use_wandb: false
+project_name: D-FINE
+exp_name: baseline
+epochs: 8
+clip_max_norm: 0.1
+optimizer:
+  type: AdamW
+  params:
+  - params: ^backbone\.spatial_view_gates\..*$
+    lr: 0.0001
+  lr: 0.0001
+  betas:
+  - 0.9
+  - 0.999
+  weight_decay: 0.0002
+lr_scheduler:
+  type: MultiStepLR
+  milestones:
+  - 5
+  - 7
+  gamma: 0.1
+lr_warmup_scheduler:
+  type: LinearWarmup
+  warmup_duration: 200
+model: DFINEMultiView
+criterion: DFINECriterion
+postprocessor: DFINEPostProcessor
+use_focal_loss: true
+eval_spatial_size:
+- 640
+- 640
+DFINE:
+  backbone: HGNetv2
+  encoder: HybridEncoder
+  decoder: DFINETransformer
+HGNetv2:
+  pretrained: true
+  local_model_dir: weight/hgnetv2/
+HybridEncoder:
+  in_channels:
+  - 384
+  - 768
+  - 1536
+  feat_strides:
+  - 8
+  - 16
+  - 32
+  hidden_dim: 256
+  use_encoder_idx:
+  - 2
+  num_encoder_layers: 1
+  nhead: 8
+  dim_feedforward: 1024
+  dropout: 0.0
+  enc_act: gelu
+  expansion: 1.0
+  depth_mult: 0.67
+  act: silu
+DFINETransformer:
+  feat_channels:
+  - 256
+  - 256
+  - 256
+  feat_strides:
+  - 8
+  - 16
+  - 32
+  hidden_dim: 256
+  num_levels: 3
+  num_layers: 4
+  eval_idx: -1
+  num_queries: 300
+  num_denoising: 100
+  label_noise_ratio: 0.5
+  box_noise_scale: 1.0
+  reg_max: 32
+  reg_scale: 4
+  layer_scale: 1
+  num_points:
+  - 3
+  - 6
+  - 3
+  cross_attn_method: default
+  query_select_method: default
+DFINEPostProcessor:
+  num_top_queries: 300
+DFINECriterion:
+  weight_dict:
+    loss_vfl: 1
+    loss_bbox: 5
+    loss_giou: 2
+    loss_fgl: 0.15
+    loss_ddf: 1.5
+  losses:
+  - vfl
+  - boxes
+  - local
+  alpha: 0.75
+  gamma: 2.0
+  reg_max: 32
+  matcher:
+    type: HungarianMatcher
+    weight_dict:
+      cost_class: 2
+      cost_bbox: 5
+      cost_giou: 2
+    alpha: 0.25
+    gamma: 2.0
+DFINEMultiView:
+  backbone: MultiViewHGNetv2
+  encoder: HybridEncoder
+  decoder: DFINETransformer
+  train_fusion_only: true
+  freeze_frozen_norm_stats: true
+MultiViewHGNetv2:
+  name: B2
+  return_idx:
+  - 1
+  - 2
+  - 3
+  freeze_at: -1
+  freeze_norm: false
+  use_lab: true
+  pretrained: false
+  num_views: 4
+  fusion_mode: concat_conv
+  freeze_backbones: true
+  shared_backbone: true
+  view_specific_affine: true
+  adapter_gain_limit: 0.25
+  freeze_base_fusion: true
+  local_relation_p3: false
+  relation_view_specific_projection: false
+  p2_residual_to_p3: false
+  illumination_difference_to_p3: false
+  feature_distribution_calibration: false
+  view_dropout_prob: 0.0
+  spatial_view_gate: true
+  spatial_gate_hidden_channels: 64
+  spatial_gate_max_residual_scale: 0.25
