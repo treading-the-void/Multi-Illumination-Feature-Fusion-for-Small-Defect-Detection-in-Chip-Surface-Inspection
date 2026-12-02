@@ -113,6 +113,6 @@ python tools/eval_chip_multilabel.py \
 
 ## 模型权重说明
 
-权重约 125 MiB，超过 GitHub 普通单文件 100 MiB 限制；目录已提供 Git LFS 规则。
+权重约 125 MiB，可通过目录提供的 Git LFS 规则下载。
 
 
